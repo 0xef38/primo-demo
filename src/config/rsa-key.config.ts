@@ -1,21 +1,83 @@
+import { createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parseRsaKeyPair } from '../crypto/crypto.core';
 import type { RsaKeyPair } from '../crypto/crypto.types';
 
 export const RSA_KEY_PAIR = Symbol('RSA_KEY_PAIR');
+
+export function normalizePem(raw: string): string {
+  return raw.replaceAll('\\n', '\n').replaceAll('\r\n', '\n').trim();
+}
+
+export function parseRsaKeyPair(params: {
+  readonly privateKeyPem: string;
+  readonly publicKeyPem: string;
+}): RsaKeyPair {
+  const normalizedPrivatePem = normalizePem(params.privateKeyPem);
+  const normalizedPublicPem = normalizePem(params.publicKeyPem);
+
+  if (normalizedPrivatePem.length === 0) {
+    throw new Error('RSA private key PEM is empty.');
+  }
+  if (normalizedPublicPem.length === 0) {
+    throw new Error('RSA public key PEM is empty.');
+  }
+
+  let privateKey: KeyObject;
+  try {
+    privateKey = createPrivateKey(normalizedPrivatePem);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid RSA private key PEM: ${detail}`);
+  }
+
+  let publicKey: KeyObject;
+  try {
+    publicKey = createPublicKey(normalizedPublicPem);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid RSA public key PEM: ${detail}`);
+  }
+
+  if (privateKey.asymmetricKeyType !== 'rsa') {
+    throw new Error(
+      `Expected an RSA private key, received ${privateKey.asymmetricKeyType ?? 'unknown'}.`,
+    );
+  }
+  if (publicKey.asymmetricKeyType !== 'rsa') {
+    throw new Error(
+      `Expected an RSA public key, received ${publicKey.asymmetricKeyType ?? 'unknown'}.`,
+    );
+  }
+
+  const derivedPublicDer = createPublicKey(privateKey).export({
+    type: 'spki',
+    format: 'der',
+  });
+  const providedPublicDer = publicKey.export({
+    type: 'spki',
+    format: 'der',
+  });
+
+  if (!derivedPublicDer.equals(providedPublicDer)) {
+    throw new Error('RSA public key does not match the provided RSA private key.');
+  }
+
+  return { privateKey, publicKey };
+}
 
 function readPemFromEnvOrPath(params: {
   readonly inlineValue: string | undefined;
   readonly filePath: string | undefined;
   readonly pathVarName: string;
 }): string | null {
-  if (params.inlineValue !== undefined && params.inlineValue.trim().length > 0) {
+  if (params.inlineValue?.trim()) {
     return params.inlineValue;
   }
 
-  if (params.filePath !== undefined && params.filePath.trim().length > 0) {
-    const resolvedPath = resolve(params.filePath.trim());
+  const filePath = params.filePath?.trim();
+  if (filePath) {
+    const resolvedPath = resolve(filePath);
     try {
       return readFileSync(resolvedPath, 'utf8');
     } catch (error) {

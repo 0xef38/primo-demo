@@ -1,6 +1,5 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { ApiExceptionFilter } from './common/filters/api-exception.filter';
 
 export function configureApp(app: INestApplication): void {
   app.useGlobalPipes(
@@ -9,7 +8,6 @@ export function configureApp(app: INestApplication): void {
       transform: false,
     }),
   );
-  app.useGlobalFilters(new ApiExceptionFilter());
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Primo Crypto API')

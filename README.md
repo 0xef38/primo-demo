@@ -98,15 +98,17 @@ Response:
 	"successful": true,
 	"error_code": "",
 	"data": {
-		"data1": "<base64 RSA-encrypted AES key>",
-		"data2": "<base64 AES-256-GCM IV + auth tag + ciphertext>"
+		"data1": "<base64 RSA-encrypted AES key + IV>",
+		"data2": "<base64 AES-256-GCM auth tag + ciphertext>"
 	}
 }
 ```
 
+`data1` contains the RSA-encrypted Base64 representation of the 32-byte AES key followed by the 12-byte IV. `data2` contains the Base64-encoded 16-byte authentication tag followed by the ciphertext.
+
 ### Decrypt a payload
 
-`POST /get-decrypt-data` accepts the `data1` and `data2` strings returned by `POST /get-encrypt-data`.
+`POST /get-decrypt-data` accepts the `data1` and `data2` strings returned by `POST /get-encrypt-data`. Responses using the previous format (AES key in `data1`, IV in `data2`) can also be decrypted.
 
 ```bash
 curl -s -X POST http://localhost:3000/get-decrypt-data \
@@ -141,8 +143,8 @@ Validation failures and invalid ciphertext return HTTP `400` with `successful` s
 | Error code | Meaning |
 | --- | --- |
 | `VALIDATION_ERROR` | Request fields failed DTO validation. |
-| `INVALID_DATA1` | `data1` is not valid base64 or failed RSA decryption into a 32-byte AES key. |
-| `INVALID_DATA2` | `data2` is not valid base64 or is shorter than 28 bytes. |
+| `INVALID_DATA1` | `data1` is not valid base64 or failed RSA decryption into valid AES key material (and IV for the current format). |
+| `INVALID_DATA2` | `data2` is not valid base64 or is shorter than the 16-byte authentication tag (28 bytes for the previous format). |
 | `DECRYPTION_FAILED` | AES-256-GCM authentication or decryption failed for `data2`. |
 | `ENCRYPTION_FAILED` | The server failed to encrypt the payload. |
 | `INTERNAL_ERROR` | An unhandled server error occurred. |

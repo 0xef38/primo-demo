@@ -1,6 +1,5 @@
 import {
   ArgumentsHost,
-  BadRequestException,
   Catch,
   ExceptionFilter,
   HttpException,
@@ -30,10 +29,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
   } {
     if (exception instanceof ApiErrorException) {
       return { status: exception.getStatus(), errorCode: exception.errorCode };
-    }
-
-    if (exception instanceof BadRequestException) {
-      return { status: HttpStatus.BAD_REQUEST, errorCode: 'VALIDATION_ERROR' };
     }
 
     if (

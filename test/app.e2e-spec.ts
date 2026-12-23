@@ -1,9 +1,12 @@
 import { generateKeyPairSync } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { RSA_KEY_PAIR } from '../src/config/rsa-key.config';
+import { CryptoService } from '../src/crypto/crypto.service';
+import type { RsaKeyPair } from '../src/crypto/crypto.types';
 
 function flipLastByte(base64Input: string): string {
   const buffer = Buffer.from(base64Input, 'base64');
@@ -146,6 +149,33 @@ describe('Primo Crypto API (e2e)', () => {
         data: null,
       });
     });
+  });
+
+  it('returns HTTP 500 ENCRYPTION_FAILED when encryption fails', async () => {
+    const keyPair = app.get<RsaKeyPair>(RSA_KEY_PAIR);
+    const invalidService = new CryptoService({
+      privateKey: keyPair.publicKey,
+      publicKey: keyPair.publicKey,
+    });
+    const encrypt = jest.spyOn(app.get(CryptoService), 'encrypt')
+      .mockImplementationOnce((payload) => invalidService.encrypt(payload));
+    const logger = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    try {
+      const response = await request(app.getHttpServer())
+        .post('/get-encrypt-data')
+        .send({ payload: 'valid payload' });
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({
+        successful: false,
+        error_code: 'ENCRYPTION_FAILED',
+        data: null,
+      });
+    } finally {
+      encrypt.mockRestore();
+      logger.mockRestore();
+    }
   });
 
   describe('POST /get-decrypt-data validation and crypto errors', () => {

@@ -21,6 +21,5 @@ import type { RsaKeyPair } from './crypto.types';
     },
     CryptoService,
   ],
-  exports: [CryptoService],
 })
 export class CryptoModule {}

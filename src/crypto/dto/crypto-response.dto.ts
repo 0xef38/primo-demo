@@ -3,13 +3,13 @@ import { CRYPTO_ERROR_CODES, type CryptoErrorCode } from '../crypto.types';
 
 export class EncryptDataDto {
   @ApiProperty({
-    description: 'Base64-encoded RSA-encrypted AES key',
+    description: 'Base64-encoded RSA-encrypted AES key and IV',
     example: 'base64-encrypted-aes-key',
   })
   data1!: string;
 
   @ApiProperty({
-    description: 'Base64-encoded AES-256-GCM encrypted payload (IV + auth tag + ciphertext)',
+    description: 'Base64-encoded AES-256-GCM encrypted payload (auth tag + ciphertext)',
     example: 'base64-encrypted-payload',
   })
   data2!: string;

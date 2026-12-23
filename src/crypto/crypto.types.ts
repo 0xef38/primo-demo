@@ -1,9 +1,5 @@
 import type { KeyObject } from 'node:crypto';
 
-export type AesKeyString = string & { readonly __brand: 'AesKeyString' };
-export type EncryptedKeyData = string & { readonly __brand: 'EncryptedKeyData' };
-export type EncryptedPayloadData = string & { readonly __brand: 'EncryptedPayloadData' };
-
 export type RsaKeyPair = {
   readonly privateKey: KeyObject;
   readonly publicKey: KeyObject;
@@ -20,13 +16,9 @@ export const CRYPTO_ERROR_CODES = [
 
 export type CryptoErrorCode = (typeof CRYPTO_ERROR_CODES)[number];
 
-export type CryptoResult<T> =
-  | { readonly kind: 'ok'; readonly value: T }
-  | { readonly kind: 'err'; readonly code: CryptoErrorCode };
-
 export type EncryptOutput = {
-  readonly data1: EncryptedKeyData;
-  readonly data2: EncryptedPayloadData;
+  readonly data1: string;
+  readonly data2: string;
 };
 
 export type DecryptOutput = {
